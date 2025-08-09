@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>GeoFlow AI | Демонстрация Конвейера Ценности</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Montserrat:wght@400;600;700&display=swap');
+        :root {
+            --primary-color: #00f0c0;
+            --dark-bg: #0c0c1e;
+            --light-bg: #1a1a3a;
+            --card-bg: #11112a;
+            --text-color: #e0e0e0;
+            --text-muted: #a0a0b0;
+            --green-color: #4dff88;
+        }
+        body, html {
+            height: 100%; margin: 0; font-family: 'Montserrat', sans-serif;
+            background-color: var(--dark-bg); color: var(--text-color);
+            display: flex; justify-content: center; align-items: center; overflow: hidden;
+        }
+        
+        /* Вступительный экран (уменьшен для компактности) */
+        .intro-overlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background-color: rgba(12, 12, 30, 0.97); z-index: 1000; display: flex; justify-content: center; align-items: center; opacity: 1; transition: opacity 0.5s ease-out; }
+        .intro-overlay.hidden { opacity: 0; pointer-events: none; }
+        .intro-content { padding: 30px; border-radius: 12px; max-width: 800px; text-align: center; }
+        .intro-content h1 { font-size: 2.2rem; color: white; line-height: 1.2; margin-bottom: 1rem;} .intro-content h1 span { color: var(--primary-color); }
+        .intro-content .subtitle { font-size: 1.1rem; color: var(--text-muted); line-height: 1.5; max-width: 700px; margin: 1rem auto; }
+        .value-steps { display: flex; gap: 15px; margin: 2rem 0; }
+        .value-step { flex: 1; background: var(--light-bg); padding: 15px; border-radius: 8px; border-top: 3px solid var(--primary-color); }
+        .value-step h4 { margin: 0 0 5px 0; color: white; font-size: 1rem; } .value-step p { font-size: 0.8rem; color: var(--text-muted); margin: 0; }
+        #show-demo-btn { background-color: var(--primary-color); color: var(--dark-bg); border: none; padding: 1rem 2.5rem; font-size: 1.1rem; font-weight: bold; border-radius: 50px; cursor: pointer; transition: all 0.3s ease; }
+        #show-demo-btn:hover { transform: scale(1.05); }
+
+        /* Основной симулятор (уменьшен) */
+        .container { display: none; width: 95vw; max-width: 1400px; flex-direction: column; gap: 15px; }
+        .container.visible { display: flex; }
+        .controls { text-align: center; margin-bottom: 15px; }
+        #start-conveyor-btn { background-color: var(--primary-color); color: var(--dark-bg); border: none; padding: 12px 24px; font-size: 1rem; font-weight: bold; border-radius: 8px; cursor: pointer; transition: all 0.3s; }
+        #start-conveyor-btn:disabled { background-color: #555; color: #999; cursor: not-allowed; }
+
+        .conveyor-belt { display: grid; grid-template-columns: repeat(4, 1fr); gap: 15px; }
+        .stage { background-color: var(--light-bg); border-radius: 10px; padding: 15px; text-align: center; border-top: 3px solid transparent; transition: all 0.5s; position: relative; }
+        .stage.active { border-top-color: var(--primary-color); transform: scale(1.02); }
+        .stage h3 { margin: 0 0 8px 0; color: white; font-size: 1.1rem; }
+        .stage p { font-size: 0.85rem; color: var(--text-muted); min-height: 30px; margin: 0; }
+        .data-preview-zone { min-height: 80px; background-color: var(--card-bg); border-radius: 6px; margin-top: 10px; padding: 8px; opacity: 0; transition: opacity 0.5s 0.3s; display: flex; flex-direction: column; justify-content: center; align-items: center; gap: 8px; }
+        .stage.active .data-preview-zone { opacity: 1; }
+        .preview-item { background: #000; padding: 4px 8px; border-radius: 4px; font-family: 'Courier New', monospace; font-size: 0.75rem; }
+        .preview-item i { margin-right: 5px; }
+        #log-panel { background-color: var(--light-bg); border-radius: 8px; padding: 15px; height: 200px; }
+        #log-panel h3 { margin: 0 0 10px 0; font-size: 1.1rem; }
+        #log-console { height: 100%; background-color: #000; padding: 10px; border-radius: 6px; overflow-y: auto; font-size: 0.85rem; font-family: 'Courier New', monospace;}
+        .log-entry { margin-bottom: 4px; animation: fadeIn 0.3s; }
+        .log-time { color: #888; } .log-info { color: var(--text-color); } .log-success { color: var(--green-color); font-weight: bold; }
+        #result-button { display: none; background-color: var(--green-color); color: var(--dark-bg); border: none; padding: 10px 20px; font-size: 1rem; font-weight: bold; border-radius: 8px; cursor: pointer; animation: fadeIn 1s; }
+        @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+    </style>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/5.15.4/css/all.min.css">
+</head>
+<body>
+    
+    <div class="intro-overlay">
+        <div class="intro-content">
+            <h1>От хаоса данных к <span>прибыли</span></h1>
+            <p class="subtitle">GeoFlow AI автоматизирует рутинный поиск и обработку данных, превращая информацию в ваш главный актив.</p>
+            <div class="value-steps">
+                <div class="value-step"><h4>1. Идентификация</h4><p>Собираем данные любых форматов.</p></div>
+                <div class="value-step"><h4>2. Обработка</h4><p>Извлекаем суть: таблицы, графики, факты.</p></div>
+                <div class="value-step"><h4>3. Обогащение</h4><p>Проверяем и объединяем данные для точности.</p></div>
+                <div class="value-step"><h4>4. Анализ</h4><p>AI-модули дают точные прогнозы и рекомендации.</p></div>
+            </div>
+            <button id="show-demo-btn">Показать конвейер в действии</button>
+        </div>
+    </div>
+
+    <div class="container">
+        <div class="conveyor-belt">
+            <div class="stage" id="stage-1"><h3>1. Идентификация</h3><p>Подключение к источникам данных.</p><div class="data-preview-zone"></div></div>
+            <div class="stage" id="stage-2"><h3>2. Обработка</h3><p>Извлечение и структурирование.</p><div class="data-preview-zone"></div></div>
+            <div class="stage" id="stage-3"><h3>3. Обогащение</h3><p>Проверка и объединение.</p><div class="data-preview-zone"></div></div>
+            <div class="stage" id="stage-4"><h3>4. Анализ</h3><p>Передача в AI-модули.</p><div class="data-preview-zone"></div></div>
+        </div>
+        
+        <div class="controls">
+            <button id="start-conveyor-btn">Запустить демонстрацию</button>
+        </div>
+
+        <div id="log-panel">
+            <h3 style="margin-bottom: 10px;">Журнал событий</h3>
+            <div id="log-console"></div>
+        </div>
+    </div>
+
+    <script>
+        const showDemoBtn = document.getElementById('show-demo-btn');
+        const introOverlay = document.querySelector('.intro-overlay');
+        const container = document.querySelector('.container');
+        const startBtn = document.getElementById('start-conveyor-btn');
+        const stages = document.querySelectorAll('.stage');
+        const logConsole = document.getElementById('log-console');
+
+        function addLog(message, type = 'info') {
+            const time = new Date().toLocaleTimeString();
+            logConsole.innerHTML += `<div class="log-entry"><span class="log-time">[${time}]</span><span class="log-${type}"> ${message}</span></div>`;
+            logConsole.scrollTop = logConsole.scrollHeight;
+        }
+
+        const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
+
+        function setStageActive(stageId) {
+            stages.forEach(s => s.classList.remove('active'));
+            if (stageId) document.getElementById(stageId).classList.add('active');
+        }
+
+        function showPreview(stageId, htmlContent) {
+            const previewZone = document.querySelector(`#${stageId} .data-preview-zone`);
+            previewZone.innerHTML = htmlContent;
+        }
+        
+        function clearPreviews() {
+             stages.forEach(s => {
+                s.querySelector('.data-preview-zone').innerHTML = '';
+            });
+        }
+
+        async function runDemonstration() {
+            startBtn.disabled = true;
+            startBtn.textContent = 'Демонстрация запущена...';
+            logConsole.innerHTML = '';
+            clearPreviews();
+
+            // --- Шаг 1: Идентификация ---
+            setStageActive('stage-1');
+            addLog('Начинаю идентификацию источников данных...');
+            await sleep(2500);
+            showPreview('stage-1', `
+                <div class="preview-item"><i class="fas fa-file-pdf"></i> Report.pdf</div>
+                <div class="preview-item"><i class="fas fa-file-excel"></i> Plan.xlsx</div>
+                <div class="preview-item"><i class="fas fa-database"></i> SCADA_DB</div>
+            `);
+            addLog('ОБНАРУЖЕНЫ ИСХОДНЫЕ ФАЙЛЫ...', 'success');
+            await sleep(3500);
+
+            // --- Шаг 2: Обработка ---
+            setStageActive('stage-2');
+            addLog('Запускаю обработку и извлечение...');
+            await sleep(2500);
+            showPreview('stage-2', `
+                <div class="preview-item"><i class="fas fa-table"></i> Таблица добычи</div>
+                <div class="preview-item"><i class="fas fa-chart-line"></i> График давления</div>
+            `);
+            addLog('ДАННЫЕ ИЗВЛЕЧЕНЫ И СТРУКТУРИРОВАНЫ.', 'success');
+            await sleep(3500);
+
+            // --- Шаг 3: Обогащение ---
+            setStageActive('stage-3');
+            addLog('Запускаю проверку и обогащение...');
+            await sleep(2500);
+            showPreview('stage-3', `
+                <div class="preview-item" style="border: 1px solid var(--green-color);">
+                    <i class="fas fa-id-card"></i> <strong>Карточка скважины #102</strong>
+                </div>
+            `);
+            addLog('ДАННЫЕ ОБЪЕДИНЕНЫ И ПРОВЕРЕНЫ.', 'success');
+            await sleep(3500);
+
+            // --- Шаг 4: Анализ ---
+            setStageActive('stage-4');
+            addLog('Данные готовы. Передаю в AI-модуль...');
+            await sleep(2500);
+            showPreview('stage-4', `<button id="result-button">Показать итоговый отчет</button>`);
+            document.getElementById('result-button').addEventListener('click', () => {
+                 window.open('https://codepen.io/askone/full/JjQGgQd', '_blank');
+            });
+            addLog('АНАЛИЗ ЗАВЕРШЕН. Нажмите кнопку для просмотра.', 'success');
+            
+            startBtn.disabled = false;
+            startBtn.textContent = 'Запустить снова';
+            setStageActive(null);
+        }
+
+        showDemoBtn.addEventListener('click', () => {
+            introOverlay.classList.add('hidden');
+            container.classList.add('visible');
+            addLog("Система готова. Нажмите 'Запустить демонстрацию'.");
+        });
+
+        startBtn.addEventListener('click', runDemonstration);
+    </script>
+</body>
+</html>
